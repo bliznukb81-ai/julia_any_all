@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Функции any и all в Julia</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #7c3aed;
+      --accent-2: #2563eb;
+      --light: #f8fafc;
+      --border: #e2e8f0;
+      --code-bg: #0b1020;
+      --code-text: #e2e8f0;
+      --shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 35%, #ffffff 100%);
+      line-height: 1.65;
+    }
+
+    .container {
+      width: min(1160px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      background:
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.25), transparent 28%),
+        radial-gradient(circle at left center, rgba(37, 99, 235, 0.2), transparent 22%),
+        linear-gradient(135deg, #0f172a 0%, #111827 65%, #1e293b 100%);
+      color: white;
+      padding: 72px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+
+    h1, h2, h3 { line-height: 1.2; margin: 0 0 14px; }
+
+    h1 { font-size: clamp(34px, 6vw, 56px); }
+    h2 { font-size: clamp(28px, 4vw, 36px); }
+    h3 { font-size: 24px; }
+
+    .hero p {
+      font-size: 18px;
+      max-width: 760px;
+      color: rgba(255,255,255,0.9);
+    }
+
+    .hero-card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 24px;
+      padding: 22px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-card ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+    }
+
+    .hero-card li { margin-bottom: 8px; }
+
+    .nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: rgba(248, 250, 252, 0.84);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+    }
+
+    nav {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding: 14px 0;
+      white-space: nowrap;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: white;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    nav a:hover { border-color: #cbd5e1; }
+
+    section {
+      padding: 42px 0;
+    }
+
+    .section-head {
+      margin-bottom: 24px;
+      max-width: 900px;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 22px;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+
+    .muted { color: var(--muted); }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #ede9fe;
+      color: #5b21b6;
+      font-size: 14px;
+      border: 1px solid #ddd6fe;
+    }
+
+    pre {
+      margin: 14px 0 0;
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.55;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    code { font-family: Consolas, Monaco, 'Courier New', monospace; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: white;
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: #f8fafc;
+      font-size: 14px;
+    }
+
+    .note {
+      border-left: 5px solid var(--accent);
+      padding: 16px 18px;
+      background: #f5f3ff;
+      border-radius: 14px;
+      color: #4c1d95;
+    }
+
+    .footer {
+      padding: 40px 0 60px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .links a {
+      color: var(--accent-2);
+      text-decoration: none;
+    }
+
+    .links a:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .hero-grid,
+      .grid-2,
+      .grid-3 { grid-template-columns: 1fr; }
+      .hero { padding-top: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container hero-grid">
+      <div>
+        
+        <h1>Функции <code>any</code> и <code>all</code> в языке Julia</h1>
+        <p>
+          Сайт по теме функций высшего порядка <code>any</code> и <code>all</code>: теория,
+          математическая основа, особенности реализации, практические примеры и задачи с решениями.
+        </p>
+        <div class="pill-list">
+          <span class="pill">Julia</span>
+          <span class="pill">Функциональное программирование</span>
+          <span class="pill">Логика предикатов</span>
+          <span class="pill">Практические задачи</span>
+        </div>
+      </div>
+      <aside class="hero-card">
+        <h3>Что есть на странице</h3>
+        <ul>
+          <li>краткое введение в язык Julia;</li>
+          <li>объяснение функций <code>any</code> и <code>all</code>;</li>
+          <li>математическая интерпретация через кванторы ∃ и ∀;</li>
+          <li>разбор оптимизаций и short-circuit;</li>
+          <li>примеры кода и задачи с решениями;</li>
+          <li>ссылки на официальные ресурсы и документацию.</li>
+        </ul>
+      </aside>
+    </div>
+  </header>
+
+  <div class="nav-wrap">
+    <div class="container">
+      <nav>
+        <a href="#intro">Введение</a>
+        <a href="#julia">Julia</a>
+        <a href="#functions">any и all</a>
+        <a href="#math">Математическая основа</a>
+        <a href="#implementation">Реализация</a>
+        <a href="#practice">Практика</a>
+        <a href="#tasks">Задачи</a>
+        <a href="#resources">Ресурсы</a>
+      </nav>
+    </div>
+  </div>
+
+  <main>
+    <section id="intro">
+      <div class="container">
+        <div class="section-head">
+          <h2>Введение</h2>
+          <p>
+            Современные информационные технологии требуют эффективных методов обработки данных. При разработке
+            программного обеспечения часто возникает необходимость проверки логических условий для элементов
+            массивов и других структур данных. В языке Julia для этого используются функции высшего порядка
+            <code>any</code> и <code>all</code>.
+          </p>
+        </div>
+        <div class="grid grid-2">
+          <article class="card">
+            <h3>Цель</h3>
+            <p>Изучить функции <code>any</code> и <code>all</code>, их математическую основу, особенности реализации и применение на практике.</p>
+          </article>
+          <article class="card">
+            <h3>Задачи</h3>
+            <ul>
+              <li>изучить язык Julia;</li>
+              <li>рассмотреть функции <code>any</code> и <code>all</code>;</li>
+              <li>проанализировать математическую основу;</li>
+              <li>исследовать особенности реализации;</li>
+              <li>реализовать практические задачи.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="julia">
+      <div class="container">
+        <div class="section-head">
+          <h2>1. Теоретические основы языка Julia</h2>
+          <p>
+            Julia — современный язык программирования для научных и инженерных вычислений, сочетающий
+            производительность низкоуровневых языков и удобство высокоуровневых.
+          </p>
+        </div>
+        <div class="grid grid-3">
+          <article class="card">
+            <h3>История создания</h3>
+            <p>
+              Язык появился в 2012 году. Его разработчики стремились объединить скорость C,
+              простоту Python и математическую выразительность MATLAB.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Ключевые свойства</h3>
+            <ul>
+              <li>JIT-компиляция;</li>
+              <li>динамическая типизация;</li>
+              <li>многопоточность;</li>
+              <li>поддержка функций высшего порядка;</li>
+              <li>эффективная работа с массивами.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Где применяется</h3>
+            <ul>
+              <li>анализ данных;</li>
+              <li>машинное обучение;</li>
+              <li>численные методы;</li>
+              <li>математическое моделирование;</li>
+              <li>обработка больших данных.</li>
+            </ul>
+          </article>
+        </div>
+        <article class="card" style="margin-top:22px;">
+          <h3>Работа с массивами и функциональный стиль</h3>
+          <p class="muted">Julia изначально ориентирован на массивы, генераторы, итераторы и компактное описание операций над коллекциями.</p>
+          <pre><code>A = [1, 2, 3, 4]
+map(x -&gt; x^2, [1, 2, 3])</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section id="functions">
+      <div class="container">
+        <div class="section-head">
+          <h2>2. Логические функции any и all</h2>
+          <p>
+            Функции <code>any</code> и <code>all</code> относятся к функциям высшего порядка. Они принимают предикат
+            и коллекцию, после чего возвращают логическое значение.
+          </p>
+        </div>
+        <div class="grid grid-2">
+          <article class="card">
+            <h3>Функция <code>any</code></h3>
+            <p>Проверяет, существует ли хотя бы один элемент, удовлетворяющий условию.</p>
+            <pre><code>any(x -&gt; x &gt; 0, [-1, 2, 3])
+# true</code></pre>
+          </article>
+          <article class="card">
+            <h3>Функция <code>all</code></h3>
+            <p>Проверяет, выполняется ли условие для всех элементов коллекции.</p>
+            <pre><code>all(x -&gt; x &gt; 0, [1, 2, 3])
+# true</code></pre>
+          </article>
+        </div>
+        <div class="grid grid-2" style="margin-top:22px;">
+          <article class="card">
+            <h3>Предикаты и сложные условия</h3>
+            <p>Предикат — функция, возвращающая <code>true</code> или <code>false</code>. Можно использовать составные выражения.</p>
+            <pre><code>x -&gt; x &gt; 5
+x -&gt; x % 2 == 0
+any(x -&gt; x &gt; 0 &amp;&amp; x % 2 == 0, data)</code></pre>
+          </article>
+          <article class="card">
+            <h3>Разные типы данных</h3>
+            <pre><code>all(x -&gt; x &gt; 0, [1, 2, 3])
+any(x -&gt; length(x) &gt; 5, ["cat", "window"])
+any([true, false])
+
+d = Dict("a" =&gt; 1, "b" =&gt; 2)
+any(x -&gt; x &gt; 1, values(d))</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="math">
+      <div class="container">
+        <div class="section-head">
+          <h2>3. Математическая основа функций any и all</h2>
+          <p>
+            Эти функции напрямую связаны с логикой предикатов и позволяют формализовать обработку данных.
+          </p>
+        </div>
+        <div class="grid grid-2">
+          <article class="card">
+            <h3>Кванторы</h3>
+            <p>Пусть задан предикат <code>P(x)</code> на множестве <code>X</code>.</p>
+            <ul>
+              <li><code>any</code> соответствует квантору существования: <strong>∃x ∈ X : P(x)</strong></li>
+              <li><code>all</code> соответствует квантору всеобщности: <strong>∀x ∈ X : P(x)</strong></li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Формальные равенства</h3>
+            <pre><code>any(X) = true ⇔ ∃x ∈ X : P(x)
+all(X) = true ⇔ ∀x ∈ X : P(x)
+
+any(P(x)) = ¬all(¬P(x))
+all(P(x)) = ¬any(¬P(x))</code></pre>
+          </article>
+        </div>
+        <article class="card" style="margin-top:22px;">
+          <h3>Свойства и значение</h3>
+          <ul>
+            <li>связь с логическими операциями: <code>any</code> аналогична ИЛИ, <code>all</code> — И;</li>
+            <li>использование в теории алгоритмов и проверке корректности данных;</li>
+            <li>декларативное описание вычислений в функциональном стиле.</li>
+          </ul>
+          <pre><code>data = [1, 2, 3, 4]
+any(x -&gt; x &gt; 3, data)  # true
+all(x -&gt; x &gt; 0, data)  # true</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section id="implementation">
+      <div class="container">
+        <div class="section-head">
+          <h2>4. Особенности реализации функций any и all</h2>
+          <p>
+            В Julia эти функции реализованы как встроенные высокоуровневые инструменты для обработки коллекций.
+          </p>
+        </div>
+        <div class="grid grid-2">
+          <article class="card">
+            <h3>Принцип работы</h3>
+            <ol>
+              <li>берётся элемент коллекции;</li>
+              <li>к нему применяется предикат;</li>
+              <li>если условие дало нужный результат, выполнение завершается;</li>
+              <li>иначе выполняется переход к следующему элементу.</li>
+            </ol>
+            <pre><code>any(x -&gt; x &gt; 0, [-1, 2, 3])</code></pre>
+          </article>
+          <article class="card">
+            <h3>Short-circuit</h3>
+            <ul>
+              <li><code>any</code> останавливается при первом <code>true</code>;</li>
+              <li><code>all</code> останавливается при первом <code>false</code>.</li>
+            </ul>
+            <pre><code>any(x -&gt; x == 0, [0, 1, 2, 3])</code></pre>
+          </article>
+        </div>
+        <div class="grid grid-2" style="margin-top:22px;">
+          <article class="card">
+            <h3>Генераторы и оптимизации</h3>
+            <p>Функции могут работать с генераторами, не создавая промежуточный массив.</p>
+            <pre><code>any(x &gt; 5 for x in 1:10)</code></pre>
+            <p class="muted">Это экономит память и ускоряет вычисления. Дополнительно Julia использует JIT-компиляцию и встроенные оптимизации.</p>
+          </article>
+          <article class="card">
+            <h3>Сравнение с циклом</h3>
+            <pre><code>for x in data
+    if x &gt; 0
+        return true
+    end
+end
+
+any(x -&gt; x &gt; 0, data)</code></pre>
+            <p class="muted">Подход с <code>any</code> и <code>all</code> обычно короче, понятнее и лучше читается.</p>
+          </article>
+        </div>
+        <div class="note" style="margin-top:22px;">
+          Несмотря на преимущества, функции требуют понимания лямбда-выражений и не всегда подходят для сложной логики с большим количеством побочных действий.
+        </div>
+      </div>
+    </section>
+
+    <section id="practice">
+      <div class="container">
+        <div class="section-head">
+          <h2>5. Практическая часть</h2>
+          <p>
+            Ниже показаны типовые сценарии использования функций <code>any</code> и <code>all</code> для обработки данных.
+          </p>
+        </div>
+        <div class="grid grid-2">
+          <article class="card">
+            <h3>Числовые массивы</h3>
+            <pre><code>data = [1, -2, 3, 4]
+result = any(x -&gt; x &lt; 0, data)
+println(result)  # true</code></pre>
+            <p>Проверка завершается сразу после нахождения первого отрицательного элемента.</p>
+          </article>
+          <article class="card">
+            <h3>Проверка всех элементов</h3>
+            <pre><code>data = [2, 4, 6, 8]
+result = all(x -&gt; x &gt; 0, data)
+println(result)  # true</code></pre>
+            <p>Все элементы удовлетворяют условию положительности.</p>
+          </article>
+          <article class="card">
+            <h3>Строки</h3>
+            <pre><code>words = ["cat", "house", "tree"]
+result = any(x -&gt; length(x) &gt; 4, words)
+println(result)  # true</code></pre>
+            <p>Проверяется наличие строки длиной более четырёх символов.</p>
+          </article>
+          <article class="card">
+            <h3>Сложные условия</h3>
+            <pre><code>data = [-4, 3, 5, 7]
+result = any(x -&gt; x &lt; 0 &amp;&amp; x % 2 == 0, data)
+println(result)  # true</code></pre>
+            <p>Одновременно проверяются два условия: отрицательность и чётность.</p>
+          </article>
+          <article class="card">
+            <h3>Валидация данных</h3>
+            <pre><code>data = [1, 2, 3, 4]
+valid = all(x -&gt; x &gt;= 0, data)
+println(valid)</code></pre>
+            <p>Подходит для контроля корректности пользовательского ввода и наборов данных.</p>
+          </article>
+          <article class="card">
+            <h3>Генераторы</h3>
+            <pre><code>result = any(x &gt; 10 for x in 1:20)
+println(result)</code></pre>
+            <p>Генераторы позволяют выполнять проверку без явного создания массива в памяти.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="tasks">
+      <div class="container">
+        <div class="section-head">
+          <h2>6. Задачи с решениями</h2>
+          <p>
+            Подборка заданий для закрепления темы. Каждая задача сопровождается коротким решением.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Задача</th>
+                <th>Решение</th>
+                <th>Пояснение</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Проверить наличие отрицательных чисел</td>
+                <td><code>any(x -&gt; x &lt; 0, [3, 5, -2, 7])</code></td>
+                <td>Возвращает <code>true</code>, так как массив содержит <code>-2</code>.</td>
+              </tr>
+              <tr>
+                <td>Проверить, все ли элементы больше 10</td>
+                <td><code>all(x -&gt; x &gt; 10, [12, 15, 18, 20])</code></td>
+                <td>Все значения массива удовлетворяют условию.</td>
+              </tr>
+              <tr>
+                <td>Проверить наличие чётного числа</td>
+                <td><code>any(x -&gt; x % 2 == 0, [1, 3, 5, 8])</code></td>
+                <td>Число <code>8</code> является чётным.</td>
+              </tr>
+              <tr>
+                <td>Проверить простые числа</td>
+                <td><code>all(is_prime, [2, 3, 5, 7])</code></td>
+                <td>Функция <code>all</code> применяет предикат простоты ко всем элементам.</td>
+              </tr>
+              <tr>
+                <td>Есть ли строка длиной более 5 символов</td>
+                <td><code>any(x -&gt; length(x) &gt; 5, ["cat", "house", "window"])</code></td>
+                <td>Строка <code>window</code> удовлетворяет условию.</td>
+              </tr>
+              <tr>
+                <td>Есть ли отрицательное чётное число</td>
+                <td><code>any(x -&gt; x &lt; 0 &amp;&amp; x % 2 == 0, [-4, 3, 5, 7])</code></td>
+                <td>Здесь одновременно проверяются два условия.</td>
+              </tr>
+              <tr>
+                <td>Есть ли элементы больше среднего</td>
+                <td><code>data=[1,2,3,10]; avg=sum(data)/length(data); any(x -&gt; x &gt; avg, data)</code></td>
+                <td>Число <code>10</code> больше среднего значения массива.</td>
+              </tr>
+              <tr>
+                <td>Проверить неотрицательность данных</td>
+                <td><code>all(x -&gt; x &gt;= 0, [0, 5, 10, 3])</code></td>
+                <td>Подходит для проверки корректности набора данных.</td>
+              </tr>
+              <tr>
+                <td>Проверить диапазон через генератор</td>
+                <td><code>any(x &gt; 50 for x in 1:100)</code></td>
+                <td>Генератор позволяет не создавать промежуточный массив.</td>
+              </tr>
+              <tr>
+                <td>Комплексная проверка массива</td>
+                <td><code>all(x -&gt; x &gt; 0, [5,12,18]) &amp;&amp; any(x -&gt; x &gt; 10, [5,12,18])</code></td>
+                <td>Можно совместно использовать <code>all</code> и <code>any</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <article class="card" style="margin-top:22px;">
+          <h3>Функция проверки простоты</h3>
+          <pre><code>function is_prime(n)
+    if n &lt; 2
+        return false
+    end
+    for i in 2:floor(Int, sqrt(n))
+        if n % i == 0
+            return false
+        end
+    end
+    return true
+end</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section id="resources">
+      <div class="container">
+        <div class="section-head">
+          <h2>7. Анализ и полезные ресурсы</h2>
+          <p>
+            Функции <code>any</code> и <code>all</code> применяются в анализе данных, машинном обучении, проверке входных данных и фильтрации.
+          </p>
+        </div>
+        <div class="grid grid-2">
+          <article class="card">
+            <h3>Преимущества</h3>
+            <ul>
+              <li>компактность кода;</li>
+              <li>хорошая читаемость;</li>
+              <li>высокая скорость за счёт оптимизаций;</li>
+              <li>удобство для работы с коллекциями.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Официальные ресурсы</h3>
+            <div class="links">
+              <p><a href="https://docs.julialang.org/" target="_blank" rel="noopener noreferrer">Официальная документация Julia</a></p>
+              <p><a href="https://docs.julialang.org/en/v1/base/collections/" target="_blank" rel="noopener noreferrer">Документация по коллекциям Julia</a></p>
+              <p><a href="https://julialang.org/learning/" target="_blank" rel="noopener noreferrer">Материалы для изучения Julia</a></p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+      <section id="conclusion">
+      <div class="container">
+        <div class="section-head">
+          <h2>Заключение</h2>
+          <p>
+            В рамках представленного материала были рассмотрены функции <code>any</code> и <code>all</code> языка программирования Julia, их теоретическая и математическая основа, особенности реализации, а также практическое применение.
+          </p>
+        </div>
+        <div class="grid grid-2">
+          <article class="card">
+            <h3>Основные результаты</h3>
+            <ul>
+              <li>изучены принципы работы функций <code>any</code> и <code>all</code>;</li>
+              <li>показана их связь с логикой предикатов (∃ и ∀);</li>
+              <li>рассмотрены особенности реализации и оптимизации;</li>
+              <li>приведены практические примеры и задачи с решениями.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Практическая значимость</h3>
+            <p>
+              Функции <code>any</code> и <code>all</code> позволяют существенно упростить программный код, повысить его читаемость и эффективность. Они широко применяются в анализе данных, машинном обучении и разработке алгоритмов.
+            </p>
+            <p>
+              Использование данных функций способствует переходу к более современному и декларативному стилю программирования.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      
+    </div>
+  </footer>
+</body>
+</html>
